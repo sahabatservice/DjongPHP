@@ -1,0 +1,7 @@
+/vendor/
+/dist-site/
+.env
+*.sqlite
+*.db
+.DS_Store
+Thumbs.db

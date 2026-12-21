@@ -1,0 +1,180 @@
+#!/usr/bin/env php
+<?php
+/**
+ * DjongPHP CLI (`djongphp`) - project scaffolding, route inspector, generators,
+ * diagnostics, docs builder, and test runner.
+ */
+declare(strict_types=1);
+
+$argv = $_SERVER['argv'] ?? [];
+$cmd = $argv[1] ?? 'help';
+$args = array_slice($argv, 2);
+
+/** Writes a file only if it does not already exist. */
+function writeIfMissing(string $path, string $content): void
+{
+    $dir = dirname($path);
+    if (!is_dir($dir)) {
+        mkdir($dir, 0777, true);
+    }
+    if (file_exists($path)) {
+        echo "[DjongPHP] File already exists: {$path}\n";
+        return;
+    }
+    file_put_contents($path, $content);
+    echo "[DjongPHP] Created {$path}\n";
+}
+
+if ($cmd === 'create') {
+    $dir = $args[0] ?? 'my-djongphp-app';
+    $autoloadRel = '../vendor/autoload.php';
+    writeIfMissing("{$dir}/public/index.php", "<?php\ndeclare(strict_types=1);\n\nrequire_once __DIR__ . '/{$autoloadRel}';\n\nuse DjongPHP\\Batteries\\Env;\nuse DjongPHP\\Core\\{App, Context, Schema};\n\nEnv::load(__DIR__ . '/../.env');\n\n\$app = new App(name: Env::get('APP_NAME', 'My DjongPHP App'));\n\$app->useDefaults(['security' => true, 'cors' => true]);\n\$app->loadRoutes(__DIR__ . '/../routes');\n\$app->enableMcp();\n\n\$app->action('greet', Schema::object(['name' => Schema::string()->min(1)]), static fn (array \$in) => ['message' => \"Hello, {\$in['name']}!\"]);\n\n\$app->run();\n");
+    writeIfMissing("{$dir}/routes/index.php", "<?php\ndeclare(strict_types=1);\n\nuse DjongPHP\\Core\\Context;\n\nreturn [\n    'GET' => static fn (Context \$ctx) => \$ctx->json(['ok' => true, 'message' => 'Welcome to DjongPHP']),\n];\n");
+    writeIfMissing("{$dir}/.env.example", "APP_NAME=\"My DjongPHP App\"\nDJONG_ENV=development\nAPP_SECRET=replace-with-djongphp-secret\n");
+    writeIfMissing("{$dir}/README.md", "# {$dir}\n\nScaffolded with DjongPHP CLI.\n\n```bash\nphp bin/djongphp dev 8080 {$dir}/public\n```\n");
+    echo "[DjongPHP] Project scaffolded in {$dir}\n";
+    exit(0);
+}
+
+if ($cmd === 'routes') {
+    $entry = $args[0] ?? (is_file('public/index.php') ? 'public/index.php' : __DIR__ . '/../examples/index.php');
+    if (!is_file($entry)) {
+        fwrite(STDERR, "[DjongPHP] Entry file not found: {$entry}\n");
+        exit(1);
+    }
+    require_once __DIR__ . '/../src/Autoload.php';
+    if (!defined('DJONG_CLI_INSPECT')) {
+        define('DJONG_CLI_INSPECT', true);
+    }
+    require $entry;
+    $app = $GLOBALS['__djong_app'] ?? null;
+    if (!$app instanceof \DjongPHP\Core\App) {
+        fwrite(STDERR, "[DjongPHP] No DjongPHP App instance captured from {$entry} (ensure \$app->run() is called).\n");
+        exit(1);
+    }
+    echo "[DjongPHP] App: {$app->name}\n\n";
+    echo "HTTP Routes (" . count($app->router->routes) . "):\n";
+    printf("  %-8s %s\n", 'METHOD', 'PATTERN');
+    printf("  %-8s %s\n", '------', '-------');
+    printf("  %-8s %s\n", 'GET', '/__djong/health (built-in)');
+    foreach ($app->router->routes as $r) {
+        printf("  %-8s %s\n", $r['method'], $r['pattern']);
+    }
+    echo "\nRPC Actions (" . count($app->actions) . "):\n";
+    if ($app->actions === []) {
+        echo "  (none)\n";
+    } else {
+        foreach ($app->actions as $name => $meta) {
+            $desc = $meta['schema']?->description ?: '';
+            echo "  POST /__djong/rpc/{$name}" . ($desc !== '' ? " - {$desc}" : '') . "\n";
+        }
+    }
+    $plugins = $app->pluginList();
+    echo "\nPlugins (" . count($plugins) . "):\n";
+    if ($plugins === []) {
+        echo "  (none)\n";
+    } else {
+        foreach ($plugins as $pName => $enabled) {
+            echo "  {$pName} [" . ($enabled ? 'enabled' : 'disabled') . "]\n";
+        }
+    }
+    exit(0);
+}
+
+if (str_starts_with($cmd, 'make:')) {
+    $kind = substr($cmd, 5);
+    $name = strtolower(preg_replace('/[^a-zA-Z0-9_]/', '_', $args[0] ?? ''));
+    if ($name === '') {
+        echo "Usage: djongphp make:{$kind} <name>\n";
+        exit(1);
+    }
+    $cls = str_replace(' ', '', ucwords(str_replace('_', ' ', $name)));
+    $map = [
+        'route' => ["routes/{$name}.php", "<?php\ndeclare(strict_types=1);\n\nuse DjongPHP\\Core\\Context;\n\nreturn [\n    'GET' => static fn (Context \$ctx) => \$ctx->json(['resource' => '{$name}']),\n];\n"],
+        'model' => ["models/{$cls}Model.php", "<?php\ndeclare(strict_types=1);\n\nfinal class {$cls}Model\n{\n    public function __construct(public readonly string \$table = '{$name}') {}\n}\n"],
+        'controller' => ["controllers/{$cls}Controller.php", "<?php\ndeclare(strict_types=1);\n\nuse DjongPHP\\Core\\Context;\n\nfinal class {$cls}Controller\n{\n    public function index(Context \$ctx): void\n    {\n        \$ctx->json(['controller' => '{$cls}Controller']);\n    }\n}\n"],
+        'view' => ["views/{$name}.php", "<?php\ndeclare(strict_types=1);\n\nuse DjongPHP\\Batteries\\Security;\n\n\$title = Security::escapeHtml('{$cls}');\necho \"<h1>{\$title}</h1>\";\n"],
+        'middleware' => ["middlewares/{$cls}Middleware.php", "<?php\ndeclare(strict_types=1);\n\nuse DjongPHP\\Core\\Context;\n\nreturn static function (Context \$ctx, callable \$next): void {\n    \$next();\n};\n"],
+        'plugin' => ["plugins/{$cls}Plugin.php", "<?php\ndeclare(strict_types=1);\n\nuse DjongPHP\\Core\\App;\n\nreturn [\n    'name' => 'custom:{$name}',\n    'version' => '0.1.0',\n    'setup' => static function (App \$app): void {\n        // Register routes, actions, or middlewares here.\n    },\n];\n"],
+        'module' => ["modules/{$name}/module.php", "<?php\ndeclare(strict_types=1);\n\nuse DjongPHP\\Core\\App;\n\nreturn [\n    'name' => 'module:{$name}',\n    'version' => '0.1.0',\n    'setup' => static function (App \$app): void {\n        // Register module routes and actions here.\n    },\n];\n"],
+        'test' => ["tests/{$cls}Test.php", "<?php\ndeclare(strict_types=1);\n\n// Add test cases for {$cls}.\n"],
+    ];
+    if (!isset($map[$kind])) {
+        echo "[DjongPHP] Unknown generator: make:{$kind}\n";
+        exit(1);
+    }
+    writeIfMissing($map[$kind][0], $map[$kind][1]);
+    exit(0);
+}
+
+if ($cmd === 'secret') {
+    $bytes = max(16, (int) ($args[0] ?? 32));
+    echo bin2hex(random_bytes($bytes)) . "\n";
+    exit(0);
+}
+
+if ($cmd === 'info') {
+    $env = getenv('DJONG_ENV') ?: 'development';
+    echo "DjongPHP v0.2.0\n";
+    echo "PHP:       " . PHP_VERSION . "\n";
+    echo "OS:        " . PHP_OS_FAMILY . " (" . php_uname('m') . ")\n";
+    echo "Env:       {$env}\n";
+    echo "Deps:      0 Composer dependencies\n";
+    echo "Batteries: SQLite, Auth, Rbac, Totp, Security, Cors, Logger, Cache, Jobs, I18n, Events, Env, Plugins, FileRouter, StaticFiles\n";
+    exit(0);
+}
+
+if ($cmd === 'doctor') {
+    $phpOk = version_compare(PHP_VERSION, '8.1.0', '>=');
+    $sqliteOk = in_array('sqlite', PDO::getAvailableDrivers(), true);
+    $opensslOk = extension_loaded('openssl');
+    $jsonOk = extension_loaded('json');
+    echo "[doctor] PHP version:  " . PHP_VERSION . " -> " . ($phpOk ? "OK" : "UPGRADE (>=8.1)") . "\n";
+    echo "[doctor] PDO SQLite:   " . ($sqliteOk ? "OK" : "not enabled (optional)") . "\n";
+    echo "[doctor] OpenSSL ext:  " . ($opensslOk ? "OK" : "not enabled") . "\n";
+    echo "[doctor] JSON ext:     " . ($jsonOk ? "OK" : "MISSING") . "\n";
+    echo "[doctor] Dependencies: 0 external dependencies (OK)\n";
+    exit(($phpOk && $jsonOk) ? 0 : 1);
+}
+
+if ($cmd === 'test') {
+    passthru(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__DIR__ . '/../tests/run.php'), $code);
+    exit($code);
+}
+
+if ($cmd === 'dev' || $cmd === 'start') {
+    $port = $args[0] ?? '8080';
+    $docroot = $args[1] ?? (is_dir('public') ? 'public' : 'examples');
+    $envMode = $cmd === 'start' ? 'production' : 'development';
+    putenv("DJONG_ENV={$envMode}");
+    $_ENV['DJONG_ENV'] = $envMode;
+    $_SERVER['DJONG_ENV'] = $envMode;
+    echo "[DjongPHP] Starting ({$envMode}) on http://127.0.0.1:{$port} (docroot: {$docroot})\n";
+    passthru(escapeshellarg(PHP_BINARY) . " -S 127.0.0.1:{$port} -t " . escapeshellarg($docroot), $code);
+    exit($code);
+}
+
+if ($cmd === 'build:docs') {
+    passthru(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__DIR__ . '/../scripts/build-pages.php'), $code);
+    exit($code);
+}
+
+echo "DjongPHP CLI v0.2.0 - Zero-dependency full-stack PHP framework\n\n";
+echo "Commands:\n";
+echo "  create <dir>            Scaffold a new DjongPHP project\n";
+echo "  dev [port] [dir]        Start local PHP dev server (DJONG_ENV=development)\n";
+echo "  start [port] [dir]      Start production server (DJONG_ENV=production)\n";
+echo "  routes [entry]          List registered HTTP routes, RPC actions, and plugins\n";
+echo "  make:route <name>       Generate routes/<name>.php\n";
+echo "  make:model <name>       Generate models/<Name>Model.php\n";
+echo "  make:controller <name>  Generate controllers/<Name>Controller.php\n";
+echo "  make:view <name>        Generate views/<name>.php\n";
+echo "  make:middleware <name>  Generate middlewares/<Name>Middleware.php\n";
+echo "  make:plugin <name>      Generate plugins/<Name>Plugin.php\n";
+echo "  make:module <name>      Generate modules/<name>/module.php\n";
+echo "  make:test <name>        Generate tests/<Name>Test.php\n";
+echo "  secret [bytes]          Generate secure hex secret\n";
+echo "  doctor                  Check PHP version and environment\n";
+echo "  info                    Show runtime, OS, and battery info\n";
+echo "  test                    Run test suite\n";
+echo "  build:docs              Build static bilingual GitHub Pages docs\n";

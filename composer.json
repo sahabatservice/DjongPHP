@@ -1,0 +1,17 @@
+{
+  "name": "sahabatservice/djongphp",
+  "description": "Zero-dependency, batteries-included full-stack reactive PHP framework with built-in RPC, Schema Validator, SQLite, Auth, Queue, and MCP.",
+  "type": "library",
+  "license": "MIT",
+  "require": {
+    "php": ">=8.1"
+  },
+  "autoload": {
+    "psr-4": {
+      "DjongPHP\\": "src/"
+    }
+  },
+  "bin": [
+    "bin/djongphp"
+  ]
+}
