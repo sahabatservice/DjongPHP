@@ -82,3 +82,34 @@ curl -X POST http://127.0.0.1:8080/__djong/rpc/greet \
 - Pelajari [Routing dan Zero-API RPC](./routing-and-rpc.md)
 - Jelajahi [Baterai Backend](./batteries-backend.md)
 - Tinjau [Keamanan dan Keberlanjutan](./security-and-longevity.md)
+
+---
+
+## Instalasi Berdasarkan Sistem Operasi
+
+### Windows (PowerShell)
+```powershell
+winget install PHP.PHP.8.3
+git clone https://github.com/sahabatservice/DjongPHP.git
+cd DjongPHP
+php bin/djongphp doctor
+php tests/run.php
+```
+
+### macOS (Homebrew)
+```bash
+brew install php
+git clone https://github.com/sahabatservice/DjongPHP.git
+cd DjongPHP
+php bin/djongphp doctor
+php tests/run.php
+```
+
+### Linux (Ubuntu / Debian)
+```bash
+sudo apt-get update && sudo apt-get install -y php-cli php-sqlite3 git
+git clone https://github.com/sahabatservice/DjongPHP.git
+cd DjongPHP
+php bin/djongphp doctor
+php tests/run.php
+```
