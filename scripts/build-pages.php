@@ -193,6 +193,52 @@ $docs = [
     ['slug' => 'architecture', 'title' => 'Architecture', 'title_id' => 'Arsitektur'],
 ];
 
+$ecosystem = [
+    ['name' => 'DjongJS', 'url' => 'https://sahabatservice.github.io/DjongJS/', 'tagline' => 'Node.js 22+ & Signals'],
+    ['name' => 'DjongPY', 'url' => 'https://sahabatservice.github.io/DjongPY/', 'tagline' => 'Python 3.11+ & ASGI 3.0'],
+    ['name' => 'DjongPHP', 'url' => 'https://sahabatservice.github.io/DjongPHP/', 'tagline' => 'PHP 8.1+ & 0 Composer'],
+    ['name' => 'DjongNET', 'url' => 'https://sahabatservice.github.io/DjongNET/', 'tagline' => '.NET 9 & 0 NuGet'],
+    ['name' => 'DjongGO', 'url' => 'https://sahabatservice.github.io/DjongGO/', 'tagline' => 'Go & Single Binary'],
+    ['name' => 'DjongRS', 'url' => 'https://sahabatservice.github.io/DjongRS/', 'tagline' => 'Rust & Pure std'],
+];
+
+/** Renders the sidebar Djong Ecosystem pill switcher. */
+function renderEcosystemSwitcher(array $ecosystem, string $lang, string $currentName): string
+{
+    $suffix = $lang === 'id' ? 'id/' : '';
+    $heading = $lang === 'id' ? 'Ekosistem Djong' : 'Djong Ecosystem';
+    $pills = [];
+    foreach ($ecosystem as $item) {
+        $href = $item['url'] . $suffix;
+        $isActive = $item['name'] === $currentName;
+        if ($isActive) {
+            $pills[] = '<a class="eco-pill active" href="' . esc($href) . '" aria-current="page">' . esc($item['name']) . '</a>';
+        } else {
+            $pills[] = '<a class="eco-pill" href="' . esc($href) . '" target="_blank" rel="noopener noreferrer">' . esc($item['name']) . '</a>';
+        }
+    }
+    return '<div class="eco-switch"><div class="eco-label">' . esc($heading) . '</div><div class="eco-pills">' . implode('', $pills) . '</div></div>';
+}
+
+/** Renders the bottom 5-card Djong Ecosystem language grid. */
+function renderEcosystemPromo(array $ecosystem, string $lang, string $currentName): string
+{
+    $suffix = $lang === 'id' ? 'id/' : '';
+    $heading = $lang === 'id' ? 'Ekosistem Djong — Bahasa Lain' : 'Djong Ecosystem — Other Languages';
+    $cards = [];
+    foreach ($ecosystem as $item) {
+        if ($item['name'] === $currentName) {
+            continue;
+        }
+        $href = $item['url'] . $suffix;
+        $cards[] = '<a class="eco-card" href="' . esc($href) . '" target="_blank" rel="noopener noreferrer">'
+            . '<span class="eco-card-name">' . esc($item['name']) . '</span>'
+            . '<span class="eco-card-tag">' . esc($item['tagline']) . '</span>'
+            . '</a>';
+    }
+    return '<section class="eco-promo" aria-label="' . esc($heading) . '"><h2>' . esc($heading) . '</h2><div class="eco-grid">' . implode('', $cards) . '</div></section>';
+}
+
 rrmdir($out);
 mkdir($out . '/id', 0777, true);
 mkdir($out . '/assets', 0777, true);
@@ -238,6 +284,19 @@ th{background:var(--panel)}
 .pager a:hover{border-color:var(--accent);text-decoration:none}
 .pager .label{font-size:12px;color:var(--muted)}
 .pager .next{margin-left:auto;text-align:right}
+.eco-switch{margin-top:20px;padding-top:16px;border-top:1px solid var(--border)}
+.eco-label{font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+.eco-pills{display:flex;flex-wrap:wrap;gap:6px}
+.eco-pill{display:inline-flex;align-items:center;padding:4px 9px;border-radius:999px;font-size:12px;font-weight:500;color:var(--muted);border:1px solid var(--border);background:var(--bg);text-decoration:none;transition:border-color .15s,color .15s,background .15s}
+.eco-pill:hover{border-color:var(--accent);color:var(--text);text-decoration:none}
+.eco-pill.active{background:var(--accent-bg);border-color:var(--accent);color:var(--accent);font-weight:600}
+.eco-promo{margin-top:36px;padding-top:24px;border-top:1px solid var(--border)}
+.eco-promo h2{margin:0 0 14px;font-size:1.1rem;color:var(--text)}
+.eco-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.eco-card{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border:1px solid var(--border);border-radius:8px;background:var(--panel);text-decoration:none;transition:border-color .15s,background .15s}
+.eco-card:hover{border-color:var(--accent);background:var(--code);text-decoration:none}
+.eco-card-name{font-size:14px;font-weight:600;color:var(--accent)}
+.eco-card-tag{font-size:12px;color:var(--muted);line-height:1.4}
 @media (max-width:860px){.layout{grid-template-columns:1fr}.sidebar{position:static;height:auto;border-right:0;border-bottom:1px solid var(--border)}.content{padding:24px 18px}}
 CSS;
 
@@ -297,6 +356,8 @@ foreach ($docs as $idx => $d) {
             $pagerParts[] = '<a class="next" href="' . esc($nextDoc['slug'] . '.html') . '"><span class="label">' . $nextLabel . '</span><strong>' . esc($nextTitle) . '</strong></a>';
         }
         $pagerHtml = '<nav class="pager" aria-label="Pagination">' . implode('', $pagerParts) . '</nav>';
+        $ecoSwitchHtml = renderEcosystemSwitcher($ecosystem, $lang, 'DjongPHP');
+        $ecoPromoHtml = renderEcosystemPromo($ecosystem, $lang, 'DjongPHP');
 
         $html = "<!doctype html>\n<html lang=\"{$lang}\">\n<head>\n"
             . "  <meta charset=\"utf-8\" />\n"
@@ -310,10 +371,12 @@ foreach ($docs as $idx => $d) {
             . "    <a class=\"brand\" href=\"getting-started.html\"><img src=\"{$assetPrefix}assets/djongphp-logo.svg\" alt=\"DjongPHP\" /></a>\n"
             . "    {$langSwitchHtml}\n"
             . "    {$navHtml}\n"
+            . "    {$ecoSwitchHtml}\n"
             . "  </aside>\n"
             . "  <main class=\"content\">\n"
             . "    <article>{$body}</article>\n"
             . "    {$pagerHtml}\n"
+            . "    {$ecoPromoHtml}\n"
             . "  </main>\n"
             . "</div>\n"
             . "<script>{$copyJs}</script>\n"
@@ -330,6 +393,7 @@ foreach ($docs as $navDoc) {
 }
 $pgNavItems[] = '<li><a href="./playground.html" class="active">Live Playground</a></li>';
 $pgNavHtml = '<ul class="nav">' . implode('', $pgNavItems) . '</ul>';
+$pgEcoSwitchHtml = renderEcosystemSwitcher($ecosystem, 'en', 'DjongPHP');
 
 $playgroundExtraCss = <<<'CSS'
 .pg-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:20px}
@@ -491,6 +555,7 @@ $playgroundHtml = "<!doctype html>\n<html lang=\"en\">\n<head>\n"
     . "    <a class=\"brand\" href=\"getting-started.html\"><img src=\"./assets/djongphp-logo.svg\" alt=\"DjongPHP\" /></a>\n"
     . "    <div class=\"lang-switch\"><a href=\"./getting-started.html\">EN</a><a href=\"./id/getting-started.html\">ID</a><span class=\"active\">Playground</span></div>\n"
     . "    {$pgNavHtml}\n"
+    . "    {$pgEcoSwitchHtml}\n"
     . "  </aside>\n"
     . "  <main class=\"content\">\n"
     . "    <article>\n"
