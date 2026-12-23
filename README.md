@@ -8,12 +8,14 @@
 
 **Zero-dependency, batteries-included full-stack PHP framework with built-in PSR-4 autoloader.**
 
+[![Packagist](https://img.shields.io/packagist/v/sahabatservice/djongphp?style=flat-square&color=F28D1A)](https://packagist.org/packages/sahabatservice/djongphp)
 [![DjongPHP CI](https://github.com/sahabatservice/DjongPHP/actions/workflows/ci.yml/badge.svg)](https://github.com/sahabatservice/DjongPHP/actions/workflows/ci.yml)
 [![DjongPHP Docs](https://github.com/sahabatservice/DjongPHP/actions/workflows/pages.yml/badge.svg)](https://sahabatservice.github.io/DjongPHP/)
 [![Dependencies: 0](https://img.shields.io/badge/Dependencies-0-16a34a)](./composer.json)
 [![PHP >= 8.1](https://img.shields.io/badge/PHP-%3E%3D8.1-777bb4)](https://www.php.net/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0284c7)](./LICENSE)
 
+[Packagist](https://packagist.org/packages/sahabatservice/djongphp) &middot;
 [Docs](https://sahabatservice.github.io/DjongPHP/) &middot;
 [Playground](https://sahabatservice.github.io/DjongPHP/playground.html) &middot;
 [Examples](./examples/) &middot;
@@ -81,9 +83,23 @@ php bin/djongphp dev 8080 examples
 
 ## Installation (Windows / macOS / Linux)
 
-Requires only **PHP >= 8.1** (with standard `json` and optional `pdo_sqlite` extensions) and Git. No `composer install` is needed.
+Requires **PHP >= 8.1** (with standard `json` and optional `pdo_sqlite` extensions) and **0 external runtime dependencies**.
 
-### Windows (PowerShell)
+### Package Manager (Packagist / Composer)
+
+Install from [Packagist](https://packagist.org/packages/sahabatservice/djongphp) or scaffold a new project:
+
+```bash
+composer require sahabatservice/djongphp
+```
+
+```bash
+npx create-djong my-app --lang php
+```
+
+### From Source (No Composer Required)
+
+#### Windows (PowerShell)
 
 ```powershell
 winget install PHP.PHP.8.3
@@ -93,7 +109,7 @@ php bin/djongphp doctor
 php tests/run.php
 ```
 
-### macOS (Homebrew)
+#### macOS (Homebrew)
 
 ```bash
 brew install php
@@ -103,7 +119,7 @@ php bin/djongphp doctor
 php tests/run.php
 ```
 
-### Linux (Ubuntu / Debian)
+#### Linux (Ubuntu / Debian)
 
 ```bash
 sudo apt-get update && sudo apt-get install -y php-cli php-sqlite3 git

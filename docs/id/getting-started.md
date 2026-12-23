@@ -2,6 +2,8 @@
 
 # Memulai DjongPHP
 
+[![Packagist](https://img.shields.io/packagist/v/sahabatservice/djongphp?style=flat-square&color=F28D1A)](https://packagist.org/packages/sahabatservice/djongphp)
+
 `DjongPHP` adalah framework PHP 8.1+ full-stack zero-dependency yang berjalan dengan **0 paket Composer**. Framework ini sudah menyertakan autoloader PSR-4 bawaan, pipeline middleware onion, routing segmen dan berbasis file, Zero-API RPC dengan validasi skema fluent, migrasi SQLite, autentikasi, RBAC, TOTP 2FA, middleware keamanan, antrean background job, i18n, event bus, plugin, dan server MCP.
 
 ## Persyaratan
@@ -9,6 +11,18 @@
 - PHP 8.1 atau lebih baru
 - Ekstensi `json` bawaan PHP
 - Ekstensi `pdo_sqlite` (opsional, untuk baterai `SQLite`)
+
+## Instalasi
+
+Pasang `sahabatservice/djongphp` dari [Packagist](https://packagist.org/packages/sahabatservice/djongphp) atau buat proyek baru secara langsung:
+
+```bash
+composer require sahabatservice/djongphp
+```
+
+```bash
+npx create-djong my-app --lang php
+```
 
 ## Mulai Cepat
 
