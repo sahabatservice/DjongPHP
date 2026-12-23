@@ -37,13 +37,20 @@ final class Schema
     /** @var array<string, Schema> */
     private array $shape = [];
 
+    /**
+     * Creates a schema node of the given primitive or composite kind.
+     */
     private function __construct(public readonly string $kind)
     {
     }
 
+    /** Creates a string schema. */
     public static function string(): self { return new self('string'); }
+    /** Creates a numeric (int or float) schema. */
     public static function number(): self { return new self('number'); }
+    /** Creates a boolean schema. */
     public static function boolean(): self { return new self('boolean'); }
+    /** Creates an unconstrained schema accepting any non-null value. */
     public static function any(): self { return new self('any'); }
 
     /** @param array<int, mixed> $values */
@@ -54,6 +61,9 @@ final class Schema
         return $s;
     }
 
+    /**
+     * Creates an array schema whose elements are validated against `$item`.
+     */
     public static function array(Schema $item): self
     {
         $s = new self('array');
@@ -69,14 +79,24 @@ final class Schema
         return $s;
     }
 
+    /** Marks this schema as optional, allowing null or missing values. */
     public function optional(): self { $this->isOptional = true; return $this; }
+    /** Sets a default value returned when the input is null or omitted. */
     public function default(mixed $value): self { $this->hasDefault = true; $this->defaultValue = $value; $this->isOptional = true; return $this; }
+    /** Attaches a human-readable description used in JSON Schema and MCP metadata. */
     public function describe(string $text): self { $this->description = $text; return $this; }
+    /** Sets the minimum numeric value or string length constraint. */
     public function min(float $n): self { $this->min = $n; return $this; }
+    /** Sets the maximum numeric value or string length constraint. */
     public function max(float $n): self { $this->max = $n; return $this; }
+    /** Restricts a numeric schema to integer values only. */
     public function int(): self { $this->intOnly = true; return $this; }
+    /** Requires a string schema to match a valid email format. */
     public function email(): self { $this->emailCheck = true; return $this; }
 
+    /**
+     * Validates and parses `$value` against this schema, throwing `SchemaException` on failure.
+     */
     public function parse(mixed $value, string $path = ''): mixed
     {
         $loc = $path !== '' ? $path : 'root';
@@ -97,6 +117,9 @@ final class Schema
         };
     }
 
+    /**
+     * Validates that `$value` is a string satisfying length and email constraints.
+     */
     private function validateString(mixed $value, string $loc): string
     {
         if (!is_string($value)) {
@@ -115,6 +138,9 @@ final class Schema
         return $value;
     }
 
+    /**
+     * Validates that `$value` is a number satisfying integer, minimum, and maximum constraints.
+     */
     private function validateNumber(mixed $value, string $loc): int|float
     {
         if (is_bool($value) || (!is_int($value) && !is_float($value))) {
@@ -132,6 +158,9 @@ final class Schema
         return $value;
     }
 
+    /**
+     * Validates that `$value` is a boolean or boolean string (`'true'`/`'false'`).
+     */
     private function validateBoolean(mixed $value, string $loc): bool
     {
         if (is_bool($value)) return $value;
@@ -140,6 +169,9 @@ final class Schema
         throw new SchemaException([['path' => $loc, 'message' => 'Expected boolean']]);
     }
 
+    /**
+     * Validates that `$value` strictly matches one of the allowed enum values.
+     */
     private function validateEnum(mixed $value, string $loc): mixed
     {
         if (!in_array($value, $this->enumValues, true)) {

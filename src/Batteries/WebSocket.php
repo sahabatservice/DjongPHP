@@ -142,6 +142,9 @@ final class WebSocket
         ];
     }
 
+    /**
+     * Applies or removes the 4-byte RFC 6455 XOR masking key across payload bytes.
+     */
     private static function applyMask(string $data, string $mask): string
     {
         $len = strlen($data);

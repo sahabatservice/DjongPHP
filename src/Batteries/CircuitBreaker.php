@@ -107,6 +107,9 @@ final class CircuitBreaker
         return $this->failures;
     }
 
+    /**
+     * Records a successful execution and closes the circuit once the half-open threshold is met.
+     */
     private function onSuccess(): void
     {
         if ($this->state === self::STATE_HALF_OPEN) {
@@ -120,6 +123,9 @@ final class CircuitBreaker
         $this->failures = 0;
     }
 
+    /**
+     * Records a failed execution and trips the circuit to OPEN when thresholds are exceeded.
+     */
     private function onFailure(): void
     {
         $this->failures++;
@@ -130,6 +136,9 @@ final class CircuitBreaker
         }
     }
 
+    /**
+     * Returns the current timestamp in seconds using the injected clock or `microtime(true)`.
+     */
     private function now(): float
     {
         if ($this->clock !== null) {

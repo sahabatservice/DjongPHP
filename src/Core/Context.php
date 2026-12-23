@@ -54,6 +54,9 @@ final class Context
         }
     }
 
+    /**
+     * Sends a JSON-encoded response with the given HTTP status code.
+     */
     public function json(mixed $data, int $status = 200): void
     {
         $this->status = $status;
@@ -62,6 +65,9 @@ final class Context
         $this->sent = true;
     }
 
+    /**
+     * Sends a plain-text response with the given HTTP status code.
+     */
     public function text(string $content, int $status = 200): void
     {
         $this->status = $status;
@@ -70,6 +76,9 @@ final class Context
         $this->sent = true;
     }
 
+    /**
+     * Sends an HTML response with the given HTTP status code.
+     */
     public function html(string $markup, int $status = 200): void
     {
         $this->status = $status;
@@ -92,6 +101,9 @@ final class Context
         );
     }
 
+    /**
+     * Sets the `Set-Cookie` response header value.
+     */
     public function setCookie(string $cookieHeader): void
     {
         $this->resHeaders['set-cookie'] = $cookieHeader;

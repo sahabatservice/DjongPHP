@@ -19,8 +19,12 @@ final class Jobs
     /** @var array<int, array<string, mixed>> */
     public array $completed = [];
 
+    /** Registers a handler callable for the given job name. */
     public function register(string $name, callable $handler): void { $this->handlers[$name] = $handler; }
 
+    /**
+     * Enqueues a job with optional payload, priority (higher runs first), and retry limit, returning its job ID.
+     */
     public function enqueue(string $name, mixed $payload = null, int $priority = 0, int $maxRetries = 2): string
     {
         $id = bin2hex(random_bytes(6));

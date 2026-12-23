@@ -72,6 +72,9 @@ final class Events
         return count($this->listeners);
     }
 
+    /**
+     * Registers an event listener for a pattern and returns an unsubscribe closure.
+     */
     private function add(string $pattern, callable $fn, bool $once): callable
     {
         $id = $this->nextId++;

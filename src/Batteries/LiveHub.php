@@ -17,6 +17,9 @@ final class LiveHub
     private int $nextListenerId = 1;
     private int $nextEventId = 1;
 
+    /**
+     * Initializes the SSE hub with the maximum number of historical events to retain.
+     */
     public function __construct(
         private readonly int $maxHistory = 100,
     ) {

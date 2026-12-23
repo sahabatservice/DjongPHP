@@ -72,6 +72,9 @@ final class Env
         return $v === false ? $default : $v;
     }
 
+    /**
+     * Parses a raw `.env` value, handling single/double quotes, escape sequences, and inline comments.
+     */
     private static function parseValue(string $raw): string
     {
         if ($raw === '') {

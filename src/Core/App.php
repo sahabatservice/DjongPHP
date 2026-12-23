@@ -43,6 +43,9 @@ final class App
     private bool $telemetryEnabled = false;
     private float $startedAt;
 
+    /**
+     * Initializes the application runtime with security defaults, body limit, and SQLite path.
+     */
     public function __construct(
         public readonly string $name = 'DjongPHP App',
         private readonly ?string $secret = null,
@@ -57,11 +60,13 @@ final class App
         }
     }
 
+    /** Lazy SQLite database battery. */
     public function sql(): SQLite
     {
         return $this->sql ??= new SQLite($this->sqlitePath);
     }
 
+    /** Lazy authentication helper battery. */
     public function auth(): Auth
     {
         return $this->auth ??= new Auth($this->secret);
@@ -178,6 +183,9 @@ final class App
         return array_map(static fn (array $p): bool => $p['enabled'], $this->plugins);
     }
 
+    /**
+     * Registers a middleware callable in the request pipeline, optionally tagged with a plugin name.
+     */
     public function use(callable $middleware, ?string $pluginName = null): self
     {
         $this->middlewares[] = ['fn' => $middleware, 'plugin' => $pluginName, 'enabled' => true];
@@ -201,6 +209,9 @@ final class App
         return $this;
     }
 
+    /**
+     * Disables a registered plugin and its associated middlewares without removing it.
+     */
     public function disablePlugin(string $name): bool
     {
         if (!isset($this->plugins[$name])) return false;
@@ -212,6 +223,9 @@ final class App
         return true;
     }
 
+    /**
+     * Re-enables a previously disabled plugin and its associated middlewares.
+     */
     public function enablePlugin(string $name): bool
     {
         if (!isset($this->plugins[$name])) return false;
@@ -223,6 +237,9 @@ final class App
         return true;
     }
 
+    /**
+     * Removes a registered plugin, detaches its middlewares, and invokes its teardown callback if present.
+     */
     public function unplug(string $name): bool
     {
         if (!isset($this->plugins[$name])) return false;
@@ -235,18 +252,29 @@ final class App
         return true;
     }
 
+    /** Registers a GET route handler for the given path pattern. */
     public function get(string $pattern, callable $handler): self { $this->router->add('GET', $pattern, $handler); return $this; }
+    /** Registers a POST route handler for the given path pattern. */
     public function post(string $pattern, callable $handler): self { $this->router->add('POST', $pattern, $handler); return $this; }
+    /** Registers a PUT route handler for the given path pattern. */
     public function put(string $pattern, callable $handler): self { $this->router->add('PUT', $pattern, $handler); return $this; }
+    /** Registers a PATCH route handler for the given path pattern. */
     public function patch(string $pattern, callable $handler): self { $this->router->add('PATCH', $pattern, $handler); return $this; }
+    /** Registers a DELETE route handler for the given path pattern. */
     public function delete(string $pattern, callable $handler): self { $this->router->add('DELETE', $pattern, $handler); return $this; }
 
+    /**
+     * Registers a Zero-API RPC action with an optional input validation schema.
+     */
     public function action(string $name, ?Schema $schema, callable $handler): self
     {
         $this->actions[$name] = ['schema' => $schema, 'handler' => $handler];
         return $this;
     }
 
+    /**
+     * Exposes registered RPC actions via `GET /__djong/llms.txt` and JSON-RPC 2.0 `POST /__djong/mcp`.
+     */
     public function enableMcp(): self
     {
         $this->get('/__djong/llms.txt', function (Context $ctx): void {

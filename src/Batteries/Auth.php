@@ -17,6 +17,9 @@ final class Auth
     /** @var array<string, array{attempts: int, lockedUntil: int}> */
     private array $loginAttempts = [];
 
+    /**
+     * Initializes the authentication helper with a signing secret and lockout policy.
+     */
     public function __construct(?string $secret = null, int $maxAttempts = 5, int $lockoutSeconds = 900)
     {
         $this->secret = $secret ?? bin2hex(random_bytes(32));
@@ -24,11 +27,17 @@ final class Auth
         $this->lockoutSeconds = max(1, $lockoutSeconds);
     }
 
+    /**
+     * Hashes a plaintext password using PHP's default strong hashing algorithm.
+     */
     public function hashPassword(string $password): string
     {
         return password_hash($password, PASSWORD_DEFAULT);
     }
 
+    /**
+     * Verifies a plaintext password against a stored password hash.
+     */
     public function verifyPassword(string $password, string $hash): bool
     {
         return password_verify($password, $hash);

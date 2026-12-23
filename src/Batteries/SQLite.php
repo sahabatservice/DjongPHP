@@ -13,6 +13,9 @@ final class SQLite
 {
     public readonly PDO $pdo;
 
+    /**
+     * Opens a SQLite connection (enabling WAL mode for file-backed databases and foreign key checks).
+     */
     public function __construct(string $path = ':memory:')
     {
         $this->pdo = new PDO('sqlite:' . $path, null, null, [
@@ -87,6 +90,9 @@ final class SQLite
         return ['id' => (int) $this->pdo->lastInsertId(), ...$data];
     }
 
+    /**
+     * Validates that a table or column name is a safe ASCII SQL identifier.
+     */
     private static function assertIdent(string $name): void
     {
         if (!preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $name)) {

@@ -12,6 +12,9 @@ final class Webhooks
 {
     private string $secret;
 
+    /**
+     * Initializes the webhook signer and verifier with a non-empty shared secret.
+     */
     public function __construct(string $secret)
     {
         if ($secret === '') {

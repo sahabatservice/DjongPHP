@@ -11,6 +11,9 @@ final class Router
     /** @var array<int, array{method: string, pattern: string, segments: array<int, string>, handler: callable}> */
     public array $routes = [];
 
+    /**
+     * Registers a route handler for an HTTP method and path pattern.
+     */
     public function add(string $method, string $pattern, callable $handler): void
     {
         $normalized = $pattern === '/' ? '/' : '/' . trim($pattern, '/');

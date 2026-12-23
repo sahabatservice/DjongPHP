@@ -20,6 +20,9 @@ final class I18n
         $this->messages[$locale] = array_merge($this->messages[$locale] ?? [], $catalog);
     }
 
+    /**
+     * Resolves the best matching locale from an optional query parameter or `Accept-Language` header.
+     */
     public function resolveLocale(?string $queryLang = null, ?string $acceptLanguage = null): string
     {
         if ($queryLang && isset($this->messages[$queryLang])) return $queryLang;

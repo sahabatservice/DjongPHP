@@ -24,6 +24,9 @@ final class Security
         'api-key',
     ];
 
+    /**
+     * Escapes a value for safe HTML output using UTF-8 and quote conversion.
+     */
     public static function escapeHtml(mixed $value): string
     {
         return htmlspecialchars((string) ($value ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
@@ -180,6 +183,9 @@ final class Security
         return true;
     }
 
+    /**
+     * Checks whether a 4-byte packed IPv4 address belongs to a private, loopback, link-local, or CGNAT range.
+     */
     private static function isPrivateIpv4Bytes(string $bytes): bool
     {
         $b0 = ord($bytes[0]);
@@ -241,6 +247,9 @@ final class Security
         return $data;
     }
 
+    /**
+     * Returns true if the given key name matches any known sensitive credential or secret pattern.
+     */
     private static function isSensitiveKey(string $key): bool
     {
         $lower = strtolower($key);
@@ -274,6 +283,9 @@ final class Security
         };
     }
 
+    /**
+     * Returns a fixed-window per-IP rate-limiting middleware that responds with HTTP 429 when exceeded.
+     */
     public static function rateLimit(int $windowSeconds = 60, int $maxRequests = 100): callable
     {
         $buckets = [];
