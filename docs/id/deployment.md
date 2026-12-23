@@ -62,3 +62,25 @@ Untuk staging cepat atau layanan internal:
 ```bash
 php bin/djongphp start 8080 public
 ```
+
+## Production Docker & Compose
+
+Repositori ini menyertakan `Dockerfile` dan `docker-compose.yml` zero-dependency siap produksi:
+
+- **Runtime zero-dependency**: Menggunakan `php:8.3-cli-alpine` dengan autoloader PSR-4 bawaan tanpa langkah `composer install`.
+- **Eksekusi non-root**: Membuat dan menjalankan proses sebagai pengguna sistem `djong` tanpa hak root (`USER djong`).
+- **Konfigurasi produksi**: Menetapkan `DJONG_ENV=production` dan `PORT=8080`.
+- **Healthcheck bawaan**: Memeriksa `http://127.0.0.1:8080/__djong/health` setiap 30 detik memakai pustaka standar PHP.
+
+Jalankan stack dengan Docker Compose:
+
+```bash
+docker compose up --build -d
+```
+
+Periksa kesehatan kontainer dan log:
+
+```bash
+docker compose ps
+docker compose logs -f
+```

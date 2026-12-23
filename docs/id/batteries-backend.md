@@ -83,3 +83,71 @@ use DjongPHP\Batteries\Env;
 Env::load(__DIR__ . '/.env');
 $secret = Env::get('APP_SECRET', 'dev-fallback');
 ```
+
+## Baterai Lanjutan
+
+### SSE Realtime (`LiveHub` + `/__djong/live`)
+
+Hub Server-Sent Events tanpa dependensi dengan langganan kanal, riwayat replay, dan pemformatan frame SSE:
+
+```php
+use DjongPHP\Batteries\LiveHub;
+
+$hub = new LiveHub();
+$unsub = $hub->subscribe('orders', static function (string $event, mixed $data, string $frame): void {
+    // Tangani frame SSE yang dipublikasikan
+});
+$hub->publish('orders', 'order.created', ['id' => 42]);
+$unsub();
+```
+
+Aplikasi menyediakan endpoint streaming SSE di `GET /__djong/live`.
+
+### WebSocket Native RFC 6455 (`WebSocket`)
+
+Hitung header handshake RFC 6455 serta encode/decode frame WebSocket (text, binary, ping, pong, close):
+
+```php
+use DjongPHP\Batteries\WebSocket;
+
+$accept = WebSocket::computeAcceptKey($clientKey);
+$handshake = WebSocket::handshakeResponse($clientKey);
+$frame = WebSocket::encodeFrame('hello', WebSocket::OPCODE_TEXT);
+```
+
+### Klien AI Zero-SDK (`AiClient`)
+
+Klien chat completions OpenAI-compatible dengan proteksi SSRF (`Security::isSafeExternalUrl`) dan transport yang dapat diinjeksi:
+
+```php
+use DjongPHP\Batteries\AiClient;
+
+$ai = new AiClient(apiKey: Env::get('OPENAI_API_KEY', ''), defaultModel: 'gpt-4o-mini');
+$res = $ai->chat([['role' => 'user', 'content' => 'Halo dari DjongPHP']]);
+```
+
+### Telemetri & Prometheus (`Telemetry` + `/__djong/metrics`)
+
+Catat jumlah permintaan HTTP, total error, dan latensi melalui middleware lalu ekspor format teks Prometheus di `GET /__djong/metrics`:
+
+```php
+use DjongPHP\Batteries\Telemetry;
+
+$telemetry = new Telemetry();
+$app->use($telemetry->middleware());
+```
+
+### Circuit Breaker (`CircuitBreaker`)
+
+Lindungi panggilan layanan eksternal dengan state machine `CLOSED` / `OPEN` / `HALF_OPEN`:
+
+```php
+use DjongPHP\Batteries\CircuitBreaker;
+
+$breaker = new CircuitBreaker(failureThreshold: 5, resetTimeoutSeconds: 30.0, successThreshold: 1);
+$state = $breaker->state(); // 'CLOSED' | 'OPEN' | 'HALF_OPEN'
+```
+
+### Visual Studio UI (`/__djong/studio`)
+
+Periksa route, RPC actions, plugin terpasang, dan status runtime di dashboard browser bawaan pada `GET /__djong/studio`.

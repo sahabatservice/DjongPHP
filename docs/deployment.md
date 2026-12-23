@@ -62,3 +62,25 @@ For quick staging or internal services:
 ```bash
 php bin/djongphp start 8080 public
 ```
+
+## Production Docker & Compose
+
+The repository includes a hardened, zero-dependency `Dockerfile` and `docker-compose.yml`:
+
+- **Zero-dependency runtime**: Uses `php:8.3-cli-alpine` with the built-in PSR-4 autoloader and zero `composer install` steps.
+- **Non-root execution**: Creates and runs as an unprivileged `djong` system user (`USER djong`).
+- **Production environment**: Sets `DJONG_ENV=production` and `PORT=8080`.
+- **Built-in healthcheck**: Polls `http://127.0.0.1:8080/__djong/health` every 30 seconds using PHP's standard library.
+
+Start the stack with Docker Compose:
+
+```bash
+docker compose up --build -d
+```
+
+Verify container health and logs:
+
+```bash
+docker compose ps
+docker compose logs -f
+```

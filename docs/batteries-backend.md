@@ -83,3 +83,71 @@ use DjongPHP\Batteries\Env;
 Env::load(__DIR__ . '/.env');
 $secret = Env::get('APP_SECRET', 'dev-fallback');
 ```
+
+## Advanced Batteries
+
+### SSE Realtime (`LiveHub` + `/__djong/live`)
+
+Zero-dependency Server-Sent Events hub with channel subscriptions, replay history, and wire formatting:
+
+```php
+use DjongPHP\Batteries\LiveHub;
+
+$hub = new LiveHub();
+$unsub = $hub->subscribe('orders', static function (string $event, mixed $data, string $frame): void {
+    // Handle published SSE frame
+});
+$hub->publish('orders', 'order.created', ['id' => 42]);
+$unsub();
+```
+
+Apps expose the SSE stream endpoint at `GET /__djong/live`.
+
+### Native RFC 6455 WebSocket (`WebSocket`)
+
+Compute RFC 6455 handshake headers and encode/decode WebSocket frames (text, binary, ping, pong, close):
+
+```php
+use DjongPHP\Batteries\WebSocket;
+
+$accept = WebSocket::computeAcceptKey($clientKey);
+$handshake = WebSocket::handshakeResponse($clientKey);
+$frame = WebSocket::encodeFrame('hello', WebSocket::OPCODE_TEXT);
+```
+
+### Zero-SDK AI Client (`AiClient`)
+
+OpenAI-compatible chat completions client with SSRF protection (`Security::isSafeExternalUrl`) and injectable transport:
+
+```php
+use DjongPHP\Batteries\AiClient;
+
+$ai = new AiClient(apiKey: Env::get('OPENAI_API_KEY', ''), defaultModel: 'gpt-4o-mini');
+$res = $ai->chat([['role' => 'user', 'content' => 'Hello from DjongPHP']]);
+```
+
+### Telemetry & Prometheus (`Telemetry` + `/__djong/metrics`)
+
+Record HTTP request counts, error totals, and latencies via middleware and expose Prometheus exposition text at `GET /__djong/metrics`:
+
+```php
+use DjongPHP\Batteries\Telemetry;
+
+$telemetry = new Telemetry();
+$app->use($telemetry->middleware());
+```
+
+### Circuit Breaker (`CircuitBreaker`)
+
+Guard downstream calls with a `CLOSED` / `OPEN` / `HALF_OPEN` state machine:
+
+```php
+use DjongPHP\Batteries\CircuitBreaker;
+
+$breaker = new CircuitBreaker(failureThreshold: 5, resetTimeoutSeconds: 30.0, successThreshold: 1);
+$state = $breaker->state(); // 'CLOSED' | 'OPEN' | 'HALF_OPEN'
+```
+
+### Visual Studio UI (`/__djong/studio`)
+
+Inspect routes, RPC actions, installed plugins, and runtime status in the built-in browser dashboard at `GET /__djong/studio`.
