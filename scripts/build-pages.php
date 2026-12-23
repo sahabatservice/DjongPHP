@@ -8,6 +8,8 @@ declare(strict_types=1);
 
 $root = dirname(__DIR__);
 $out = $root . '/dist-site';
+$siteBase = 'https://sahabatservice.github.io/DjongPHP';
+$repoUrl = 'https://github.com/sahabatservice/DjongPHP';
 
 /** Recursively deletes a directory if it exists. */
 function rrmdir(string $dir): void
@@ -28,6 +30,112 @@ function rrmdir(string $dir): void
 function esc(string $s): string
 {
     return htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+
+/** Extracts a concise plain-text description from Markdown content. */
+function extractDescription(string $md, string $fallback): string
+{
+    $lines = explode("\n", str_replace("\r\n", "\n", $md));
+    $inFence = false;
+    $parts = [];
+    foreach ($lines as $raw) {
+        $t = trim($raw);
+        if (str_starts_with($t, '```')) {
+            $inFence = !$inFence;
+            continue;
+        }
+        if ($inFence) {
+            continue;
+        }
+        if ($t === '') {
+            if ($parts !== []) {
+                break;
+            }
+            continue;
+        }
+        if (preg_match('/^(#{1,6}\s|>|[-*]\s|\d+\.\s|\||---|\*\*\*|___|\*\*Languages:|\*\*Bahasa:)/', $t)) {
+            if ($parts !== []) {
+                break;
+            }
+            continue;
+        }
+        $parts[] = $t;
+    }
+    $plain = implode(' ', $parts);
+    $plain = preg_replace('/\[([^\]]+)\]\([^)]+\)/', '$1', $plain) ?? $plain;
+    $plain = preg_replace('/`([^`]+)`/', '$1', $plain) ?? $plain;
+    $plain = preg_replace('/\*\*([^*]+)\*\*/', '$1', $plain) ?? $plain;
+    $plain = preg_replace('/\*([^*]+)\*/', '$1', $plain) ?? $plain;
+    $plain = trim(preg_replace('/\s+/', ' ', $plain) ?? $plain);
+    $text = $plain !== '' ? $plain : $fallback;
+    if (strlen($text) > 160) {
+        return rtrim(substr($text, 0, 157)) . '...';
+    }
+    return $text;
+}
+
+/** Builds SEO, Open Graph, Twitter Card, hreflang, and JSON-LD tags for `<head>`. */
+function buildSeoHead(
+    string $siteBase,
+    string $repoUrl,
+    string $title,
+    string $description,
+    string $lang,
+    string $pagePath,
+    string $enPath,
+    string $idPath
+): string {
+    $fullTitle = $title . ' - DjongPHP';
+    $canonicalUrl = $siteBase . '/' . $pagePath;
+    $enUrl = $siteBase . '/' . $enPath;
+    $idUrl = $siteBase . '/' . $idPath;
+    $jsonLd = [
+        '@context' => 'https://schema.org',
+        '@graph' => [
+            [
+                '@type' => 'SoftwareApplication',
+                'name' => 'DjongPHP',
+                'applicationCategory' => 'DeveloperApplication',
+                'operatingSystem' => 'Cross-platform',
+                'url' => $siteBase . '/',
+                'codeRepository' => $repoUrl,
+                'license' => 'https://opensource.org/licenses/MIT',
+                'programmingLanguage' => 'PHP',
+                'description' => 'Zero-dependency PHP 8.1+ full-stack framework with 0 Composer packages, Zero-API RPC, SSR, reactive Signals, and offline-first support.',
+            ],
+            [
+                '@type' => 'TechArticle',
+                'headline' => $fullTitle,
+                'description' => $description,
+                'url' => $canonicalUrl,
+                'inLanguage' => $lang,
+                'isPartOf' => [
+                    '@type' => 'WebSite',
+                    'name' => 'DjongPHP Documentation',
+                    'url' => $siteBase . '/',
+                ],
+                'about' => [
+                    '@type' => 'SoftwareApplication',
+                    'name' => 'DjongPHP',
+                ],
+            ],
+        ],
+    ];
+    $jsonLdScript = json_encode($jsonLd, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG);
+    return "  <meta name=\"description\" content=\"" . esc($description) . "\" />\n"
+        . "  <link rel=\"canonical\" href=\"" . esc($canonicalUrl) . "\" />\n"
+        . "  <link rel=\"alternate\" hreflang=\"en\" href=\"" . esc($enUrl) . "\" />\n"
+        . "  <link rel=\"alternate\" hreflang=\"id\" href=\"" . esc($idUrl) . "\" />\n"
+        . "  <link rel=\"alternate\" hreflang=\"x-default\" href=\"" . esc($enUrl) . "\" />\n"
+        . "  <meta property=\"og:type\" content=\"article\" />\n"
+        . "  <meta property=\"og:title\" content=\"" . esc($fullTitle) . "\" />\n"
+        . "  <meta property=\"og:description\" content=\"" . esc($description) . "\" />\n"
+        . "  <meta property=\"og:url\" content=\"" . esc($canonicalUrl) . "\" />\n"
+        . "  <meta property=\"og:site_name\" content=\"DjongPHP\" />\n"
+        . "  <meta name=\"twitter:card\" content=\"summary\" />\n"
+        . "  <meta name=\"twitter:title\" content=\"" . esc($fullTitle) . "\" />\n"
+        . "  <meta name=\"twitter:description\" content=\"" . esc($description) . "\" />\n"
+        . "  <script type=\"application/ld+json\">{$jsonLdScript}</script>\n";
 }
 
 function slugify(string $text): string
@@ -325,8 +433,24 @@ foreach ($docs as $idx => $d) {
             fwrite(STDERR, "[DjongPHP] Missing doc file: {$src}\n");
             exit(1);
         }
-        $body = renderMd((string) file_get_contents($src));
+        $rawMd = (string) file_get_contents($src);
+        $body = renderMd($rawMd);
         $title = $lang === 'id' ? $d['title_id'] : $d['title'];
+        $fallbackDesc = $lang === 'id'
+            ? "{$title} - Dokumentasi DjongPHP, framework PHP 8.1+ tanpa Composer."
+            : "{$title} - DjongPHP zero-dependency PHP 8.1+ framework documentation.";
+        $description = extractDescription($rawMd, $fallbackDesc);
+        $pagePath = $lang === 'id' ? "id/{$slug}.html" : "{$slug}.html";
+        $seoHead = buildSeoHead(
+            $siteBase,
+            $repoUrl,
+            $title,
+            $description,
+            $lang,
+            $pagePath,
+            "{$slug}.html",
+            "id/{$slug}.html"
+        );
 
         $navItems = [];
         foreach ($docs as $navDoc) {
@@ -364,6 +488,7 @@ foreach ($docs as $idx => $d) {
             . "  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />\n"
             . "  <link rel=\"icon\" type=\"image/svg+xml\" href=\"{$assetPrefix}assets/favicon.svg\" />\n"
             . "  <title>" . esc($title) . " - DjongPHP</title>\n"
+            . $seoHead
             . "  <style>{$css}</style>\n"
             . "</head>\n<body>\n"
             . "<div class=\"layout\">\n"
@@ -543,11 +668,23 @@ $playgroundJs = <<<'JS'
 })();
 JS;
 
+$pgSeoHead = buildSeoHead(
+    $siteBase,
+    $repoUrl,
+    'Live Playground',
+    'Interactive DjongPHP browser playground for zero-dependency reactive Signals and Zero-API RPC.',
+    'en',
+    'playground.html',
+    'playground.html',
+    'id/getting-started.html'
+);
+
 $playgroundHtml = "<!doctype html>\n<html lang=\"en\">\n<head>\n"
     . "  <meta charset=\"utf-8\" />\n"
     . "  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />\n"
     . "  <link rel=\"icon\" type=\"image/svg+xml\" href=\"./assets/favicon.svg\" />\n"
     . "  <title>Live Playground - DjongPHP</title>\n"
+    . $pgSeoHead
     . "  <style>{$css}\n{$playgroundExtraCss}</style>\n"
     . "</head>\n<body>\n"
     . "<div class=\"layout\">\n"
@@ -596,4 +733,90 @@ file_put_contents($out . '/playground.html', $playgroundHtml);
 
 copy($out . '/getting-started.html', $out . '/index.html');
 copy($out . '/id/getting-started.html', $out . '/id/index.html');
+
+// Emit GEO / SEO discovery artifacts: robots.txt, sitemap.xml, llms.txt
+$robotsTxt = implode("\n", [
+    'User-agent: *',
+    'Allow: /',
+    '',
+    'User-agent: GPTBot',
+    'Allow: /',
+    '',
+    'User-agent: OAI-SearchBot',
+    'Allow: /',
+    '',
+    'User-agent: ClaudeBot',
+    'Allow: /',
+    '',
+    'User-agent: PerplexityBot',
+    'Allow: /',
+    '',
+    'User-agent: Google-Extended',
+    'Allow: /',
+    '',
+    "Sitemap: {$siteBase}/sitemap.xml",
+    '',
+]);
+file_put_contents($out . '/robots.txt', $robotsTxt);
+
+$sitemapUrls = [$siteBase . '/', $siteBase . '/id/'];
+foreach ($docs as $d) {
+    $sitemapUrls[] = $siteBase . '/' . $d['slug'] . '.html';
+}
+foreach ($docs as $d) {
+    $sitemapUrls[] = $siteBase . '/id/' . $d['slug'] . '.html';
+}
+$sitemapUrls[] = $siteBase . '/playground.html';
+$sitemapLines = [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+];
+foreach ($sitemapUrls as $u) {
+    $sitemapLines[] = '  <url><loc>' . esc($u) . '</loc></url>';
+}
+$sitemapLines[] = '</urlset>';
+$sitemapLines[] = '';
+file_put_contents($out . '/sitemap.xml', implode("\n", $sitemapLines));
+
+$llmsLines = [
+    '# DjongPHP',
+    '',
+    '> Zero-dependency PHP 8.1+ full-stack framework with 0 Composer packages, Zero-API RPC, SSR, reactive Signals, offline-first support, and 20-year longevity architecture.',
+    '',
+    '- Dependencies: 0 Composer / third-party packages (pure PHP 8.1+ standard library)',
+    "- Website: {$siteBase}/",
+    "- Repository: {$repoUrl}",
+    '- Ecosystem Hub: https://sahabatservice.github.io/',
+    '',
+    '## Core Capabilities',
+    '',
+    '- Pure PHP 8.1+ HTTP router and full-stack runtime with zero Composer dependencies',
+    '- Zero-API RPC for calling server actions cleanly from the client',
+    '- Server-Side Rendering (SSR), reactive Signals UI, and offline-first support',
+    '- Built-in backend batteries: PDO/SQLite, authentication, sessions, validation, and security headers',
+    '- Plugin system and 20-year longevity architecture',
+    '',
+    '## Documentation (English)',
+    '',
+];
+foreach ($docs as $d) {
+    $llmsLines[] = '- [' . $d['title'] . '](' . $siteBase . '/' . $d['slug'] . '.html)';
+}
+$llmsLines[] = '- [Live Playground](' . $siteBase . '/playground.html)';
+$llmsLines[] = '';
+$llmsLines[] = '## Documentation (Bahasa Indonesia)';
+$llmsLines[] = '';
+foreach ($docs as $d) {
+    $llmsLines[] = '- [' . $d['title_id'] . '](' . $siteBase . '/id/' . $d['slug'] . '.html)';
+}
+$llmsLines[] = '';
+$llmsLines[] = '## Djong Ecosystem';
+$llmsLines[] = '';
+$llmsLines[] = '- [Djong Ecosystem Hub](https://sahabatservice.github.io/)';
+foreach ($ecosystem as $item) {
+    $llmsLines[] = '- [' . $item['name'] . '](' . $item['url'] . '): ' . $item['tagline'];
+}
+$llmsLines[] = '';
+file_put_contents($out . '/llms.txt', implode("\n", $llmsLines));
+
 echo "[DjongPHP] Static GitHub Pages site built in {$out} (" . ($total * 2 + 1) . " pages)\n";
