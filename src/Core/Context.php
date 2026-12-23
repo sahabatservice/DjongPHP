@@ -91,7 +91,7 @@ final class Context
     public function page(string $title, string $body, array $state = [], int $status = 200): void
     {
         $safeTitle = Security::escapeHtml($title);
-        $safeState = str_replace('</', '<\/', (string) json_encode($state, JSON_UNESCAPED_SLASHES));
+        $safeState = (string) json_encode($state, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP);
         $this->html(
             "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\" />"
             . "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />"
@@ -102,10 +102,13 @@ final class Context
     }
 
     /**
-     * Sets the `Set-Cookie` response header value.
+     * Sets the `Set-Cookie` response header value after rejecting CRLF/NUL characters.
      */
     public function setCookie(string $cookieHeader): void
     {
+        if (preg_match('/[\r\n\0]/', $cookieHeader) === 1) {
+            throw new \InvalidArgumentException('Invalid control character in Set-Cookie header.');
+        }
         $this->resHeaders['set-cookie'] = $cookieHeader;
     }
 }

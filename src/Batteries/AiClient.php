@@ -95,6 +95,9 @@ final class AiClient
             'Accept' => 'application/json',
         ];
         if ($apiKey !== '') {
+            if (preg_match('/[\r\n\0]/', $apiKey) === 1) {
+                throw new InvalidArgumentException('API key contains invalid control characters.');
+            }
             $headers['Authorization'] = 'Bearer ' . $apiKey;
         }
 

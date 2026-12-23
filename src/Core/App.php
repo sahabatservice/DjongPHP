@@ -446,9 +446,19 @@ final class App
 
         try {
             $dispatch(0);
-        } catch (Throwable $e) {
-            $ctx->json(['ok' => false, 'error' => $e->getMessage()], 500);
+        } catch (Throwable) {
+            $ctx->json(['ok' => false, 'error' => 'Internal server error'], 500);
         }
+
+        // Strip any response headers containing CR, LF, or NUL bytes (CRLF injection guard).
+        $safeHeaders = [];
+        foreach ($ctx->resHeaders as $k => $v) {
+            if (preg_match('/[\r\n\0]/', (string) $k) === 1 || preg_match('/[\r\n\0]/', (string) $v) === 1) {
+                continue;
+            }
+            $safeHeaders[$k] = $v;
+        }
+        $ctx->resHeaders = $safeHeaders;
 
         return $ctx;
     }

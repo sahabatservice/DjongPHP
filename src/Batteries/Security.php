@@ -131,7 +131,60 @@ final class Security
             return !self::isPrivateOrReservedIp($host);
         }
 
+        // Catch shorthand, octal, or hex-dotted IPv4 notations (e.g. 127.1, 0177.0.0.1, 0x7f.0.0.1).
+        $normalizedV4 = self::parseNonStandardIpv4($host);
+        if ($normalizedV4 !== null) {
+            return !self::isPrivateOrReservedIp($normalizedV4);
+        }
+
         return true;
+    }
+
+    /**
+     * Parses shorthand, octal, or hex-dotted IPv4 hostnames (e.g. `127.1`, `0177.0.0.1`, `0x7f.0.0.1`)
+     * into canonical dotted-quad IPv4 form, or returns null if `$host` is not a numeric IPv4 literal.
+     */
+    private static function parseNonStandardIpv4(string $host): ?string
+    {
+        $parts = explode('.', $host);
+        $count = count($parts);
+        if ($count < 2 || $count > 4) {
+            return null;
+        }
+        $nums = [];
+        foreach ($parts as $part) {
+            if ($part === '') {
+                return null;
+            }
+            if (preg_match('/^0x[0-9a-f]+$/i', $part) === 1) {
+                $val = hexdec(substr($part, 2));
+            } elseif (preg_match('/^0[0-7]+$/', $part) === 1) {
+                $val = octdec($part);
+            } elseif (ctype_digit($part)) {
+                $val = (int) $part;
+            } else {
+                return null;
+            }
+            if (!is_int($val) || $val < 0) {
+                return null;
+            }
+            $nums[] = $val;
+        }
+        // Standard inet_aton rules: last part holds remaining host bits.
+        $last = array_pop($nums);
+        $maxLast = (1 << (8 * (4 - count($nums)))) - 1;
+        if ($last > $maxLast) {
+            return null;
+        }
+        $addr = 0;
+        foreach ($nums as $idx => $octet) {
+            if ($octet > 255) {
+                return null;
+            }
+            $addr |= ($octet << (8 * (3 - $idx)));
+        }
+        $addr |= $last;
+        return long2ip($addr);
     }
 
     /**

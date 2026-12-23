@@ -80,9 +80,12 @@ final class SQLite
     public function insert(string $table, array $data): array
     {
         self::assertIdent($table);
+        if ($data === []) {
+            throw new InvalidArgumentException('Insert data must not be empty.');
+        }
         $cols = array_keys($data);
         foreach ($cols as $c) {
-            self::assertIdent($c);
+            self::assertIdent((string) $c);
         }
         $placeholders = implode(', ', array_fill(0, count($cols), '?'));
         $sql = sprintf('INSERT INTO %s (%s) VALUES (%s)', $table, implode(', ', $cols), $placeholders);
@@ -95,7 +98,7 @@ final class SQLite
      */
     private static function assertIdent(string $name): void
     {
-        if (!preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $name)) {
+        if (!preg_match('/^[A-Za-z_][A-Za-z0-9_]*\z/', $name)) {
             throw new InvalidArgumentException("Invalid SQL identifier: {$name}");
         }
     }
