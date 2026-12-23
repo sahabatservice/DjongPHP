@@ -94,7 +94,7 @@ composer require sahabatservice/djongphp
 ```
 
 ```bash
-npx create-djong my-app --lang php
+npx create-djong php my-app
 ```
 
 ### From Source (No Composer Required)
